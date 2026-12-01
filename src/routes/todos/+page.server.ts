@@ -1,17 +1,58 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { auth } from '../../lib/server/auth';
+import { db } from '../../lib/server/mongo';
 import type { PageServerLoad, RequestEvent } from './$types';
 
+type Todo = {
+	userId: string;
+	text: string;
+	done: boolean;
+	createdAt: Date;
+};
+
+const todos = db.collection<Todo>('todos');
+
 // https://svelte.dev/docs/kit/load
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) {
 		redirect(303, '/');
 	}
+
+	const query = { userId: locals.user.id, done: false };
+	const cursor = todos.find(query).sort({ createdAt: -1, _id: -1 });
+	const documents = await cursor.toArray();
+
+	return {
+		todos: documents.map((todo) => ({ id: todo._id.toHexString(), text: todo.text }))
+	};
 };
 
 // https://svelte.dev/docs/kit/form-actions#Default-actions
 export const actions = {
-	default: async (event: RequestEvent) => {
+	create: async (event: RequestEvent) => {
+		if (!event.locals.user) {
+			redirect(303, '/');
+		}
+
+		// https://svelte.dev/docs/kit/form-actions#Anatomy-of-an-action
+		const formData = await event.request.formData();
+		const text = formData.get('text');
+		if (typeof text !== 'string' || text.trim() === '') {
+			return fail(400, { message: 'Enter a task before adding it.' });
+		}
+
+		// Adapted from https://www.mongodb.com/docs/drivers/node/current/crud/insert/#insert-a-single-document
+		const doc = {
+			userId: event.locals.user.id,
+			text: text.trim(),
+			done: false,
+			createdAt: new Date()
+		};
+		await todos.insertOne(doc);
+
+		redirect(303, '/todos');
+	},
+	logout: async (event: RequestEvent) => {
 		if (!event.locals.user) {
 			redirect(303, '/');
 		}
