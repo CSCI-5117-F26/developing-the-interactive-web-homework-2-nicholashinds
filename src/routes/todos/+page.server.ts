@@ -1,16 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { auth } from '../../lib/server/auth';
-import { db } from '../../lib/server/mongo';
+import { ObjectId } from 'mongodb';
+import { auth } from '#lib/server/auth';
+import { listTodos, todos } from '#lib/server/todos';
 import type { PageServerLoad, RequestEvent } from './$types';
-
-type Todo = {
-	userId: string;
-	text: string;
-	done: boolean;
-	createdAt: Date;
-};
-
-const todos = db.collection<Todo>('todos');
 
 // https://svelte.dev/docs/kit/load
 export const load: PageServerLoad = async ({ locals }) => {
@@ -18,16 +10,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 		redirect(303, '/');
 	}
 
-	const query = { userId: locals.user.id, done: false };
-	const cursor = todos.find(query).sort({ createdAt: -1, _id: -1 });
-	const documents = await cursor.toArray();
-
-	return {
-		todos: documents.map((todo) => ({ id: todo._id.toHexString(), text: todo.text }))
-	};
+	return { todos: await listTodos(locals.user.id, false) };
 };
 
-// https://svelte.dev/docs/kit/form-actions#Default-actions
+// Adapted from https://svelte.dev/docs/kit/form-actions#Named-actions
 export const actions = {
 	create: async (event: RequestEvent) => {
 		if (!event.locals.user) {
@@ -49,6 +35,26 @@ export const actions = {
 			createdAt: new Date()
 		};
 		await todos.insertOne(doc);
+
+		redirect(303, '/todos');
+	},
+	complete: async (event: RequestEvent) => {
+		if (!event.locals.user) {
+			redirect(303, '/');
+		}
+
+		const formData = await event.request.formData();
+		const id = formData.get('id');
+		if (typeof id !== 'string' || !ObjectId.isValid(id)) {
+			return fail(400, { completionError: 'Invalid task ID.' });
+		}
+
+		const filter = { _id: new ObjectId(id), userId: event.locals.user.id };
+		const updateDocument = { $set: { done: true } };
+		const result = await todos.updateOne(filter, updateDocument);
+		if (result.matchedCount === 0) {
+			return fail(404, { completionError: 'Task not found.' });
+		}
 
 		redirect(303, '/todos');
 	},

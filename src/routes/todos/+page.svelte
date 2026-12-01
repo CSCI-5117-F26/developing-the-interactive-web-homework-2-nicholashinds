@@ -25,16 +25,33 @@
 		</form>
 
 		<div class="content">
+			{#if form?.completionError}
+				<p class="help is-danger" role="alert">{form.completionError}</p>
+			{/if}
 			{#if data.todos.length === 0}
 				<p>No tasks yet.</p>
 			{:else}
 				<ul>
 					{#each data.todos as todo (todo.id)}
-						<li><div class="task-preview">{todo.text}</div></li>
+						<li>
+							<form method="POST" action="?/complete" class="is-flex is-align-items-center">
+								<div class="task-preview is-flex-grow-1">{todo.text}</div>
+								<input type="hidden" name="id" value={todo.id} />
+								<button
+									class="button is-small ml-3"
+									type="submit"
+									aria-label={`Mark done: ${todo.text}`}
+								>
+									Mark done
+								</button>
+							</form>
+						</li>
 					{/each}
 				</ul>
 			{/if}
 		</div>
+
+		<p class="block"><a href="/done">Completed tasks</a></p>
 
 		<form method="POST" action="?/logout">
 			<button class="button is-light" type="submit">Log out</button>
