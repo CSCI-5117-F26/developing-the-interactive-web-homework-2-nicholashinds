@@ -1,41 +1,27 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>To-Do List - Completed Tasks</title>
+	<title>Completed Tasks | To-Do List</title>
 </svelte:head>
 
-<main class="section">
-	<div class="container is-max-tablet">
-		<h1 class="title">Completed tasks</h1>
+<h1>Completed tasks</h1>
 
-		<div class="content">
-			{#if data.todos.length === 0}
-				<p>No completed tasks yet.</p>
-			{:else}
-				<ul>
-					{#each data.todos as todo (todo.id)}
-						<li><div class="task-preview"><s>{todo.text}</s></div></li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
+{#if data.todos.length === 0}
+	<p>No completed tasks yet</p>
+{:else}
+	<ul class="list-disc pl-5" role="list">
+		{#each data.todos as todo (todo.id)}
+			<li class="truncate"><s>{todo.text}</s></li>
+		{/each}
+	</ul>
+{/if}
 
-		<p class="block"><a href="/todos">Active tasks</a></p>
-
-		<form method="POST" action="/todos?/logout">
-			<button class="button is-light" type="submit">Log out</button>
-		</form>
-	</div>
-</main>
-
-<style>
-	.task-preview {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-</style>
+<a href="/todos">Active tasks</a>
+<form method="POST" action="/todos?/logout">
+	<Button variant="outline" type="submit">Log out</Button>
+</form>

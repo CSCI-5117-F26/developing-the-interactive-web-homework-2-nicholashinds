@@ -1,68 +1,43 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 </script>
 
-<main class="section">
-	<!-- https://bulma.io/documentation/layout/container/ -->
-	<div class="container is-max-tablet">
-		<h1 class="title">To-Do List</h1>
+<svelte:head>
+	<title>To-Do List</title>
+</svelte:head>
 
-		<form method="POST" action="?/create" class="block">
-			<label class="label" for="task-text">New task</label>
-			<div class="field has-addons">
-				<div class="control is-expanded">
-					<input class="input" id="task-text" name="text" type="text" required />
-				</div>
-				<div class="control">
-					<button class="button is-primary" type="submit">Add task</button>
-				</div>
-			</div>
-			{#if form?.message}
-				<p class="help is-danger" role="alert">{form.message}</p>
-			{/if}
-		</form>
+<h1>To-Do List</h1>
 
-		<div class="content">
-			{#if form?.completionError}
-				<p class="help is-danger" role="alert">{form.completionError}</p>
-			{/if}
-			{#if data.todos.length === 0}
-				<p>No tasks yet.</p>
-			{:else}
-				<ul>
-					{#each data.todos as todo (todo.id)}
-						<li>
-							<form method="POST" action="?/complete" class="is-flex is-align-items-center">
-								<div class="task-preview is-flex-grow-1">{todo.text}</div>
-								<input type="hidden" name="id" value={todo.id} />
-								<button
-									class="button is-small ml-3"
-									type="submit"
-									aria-label={`Mark done: ${todo.text}`}
-								>
-									Mark done
-								</button>
-							</form>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
+<form method="POST" action="?/create" class="grid justify-items-start gap-2">
+	<label for="task-text">New task</label>
+	<Input id="task-text" name="text" type="text" required />
+	<Button type="submit">Add task</Button>
+</form>
 
-		<p class="block"><a href="/done">Completed tasks</a></p>
+{#if form?.message}
+	<p role="alert">{form.message}</p>
+{/if}
+{#if data.todos.length === 0}
+	<p>No active tasks yet</p>
+{:else}
+	<ul class="list-disc pl-5" role="list">
+		{#each data.todos as todo (todo.id)}
+			<li>
+				<form method="POST" action="?/complete" class="flex items-center gap-2">
+					<span class="min-w-0 flex-1 truncate">{todo.text}</span>
+					<input type="hidden" name="id" value={todo.id} />
+					<Button size="sm" variant="secondary" type="submit">Mark done</Button>
+				</form>
+			</li>
+		{/each}
+	</ul>
+{/if}
 
-		<form method="POST" action="?/logout">
-			<button class="button is-light" type="submit">Log out</button>
-		</form>
-	</div>
-</main>
-
-<style>
-	.task-preview {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-</style>
+<a href="/done">Completed tasks</a>
+<form method="POST" action="?/logout">
+	<Button variant="outline" type="submit">Log out</Button>
+</form>

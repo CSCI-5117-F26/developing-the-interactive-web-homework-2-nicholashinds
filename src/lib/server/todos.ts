@@ -1,18 +1,53 @@
-import { db } from './mongo';
+import { ObjectId } from 'mongodb';
+import { db } from '#lib/server/mongo.js';
 
 type Todo = {
-	userId: string;
+	_id: ObjectId;
 	text: string;
 	done: boolean;
 	createdAt: Date;
 };
 
-export const todos = db.collection<Todo>('todos');
+const users = db.collection<{ todos?: Todo[] }>('user');
 
 export async function listTodos(userId: string, done: boolean) {
-	const query = { userId, done };
-	const cursor = todos.find(query).sort({ createdAt: -1, _id: -1 });
-	const documents = await cursor.toArray();
+	const user = await users.findOne({ _id: new ObjectId(userId) }, { projection: { todos: 1 } });
 
-	return documents.map((todo) => ({ id: todo._id.toHexString(), text: todo.text }));
+	const todos = user?.todos ?? [];
+
+	return todos
+		.filter((todo) => todo.done === done)
+		.sort((a, b) => {
+			const byDate = b.createdAt.getTime() - a.createdAt.getTime();
+			return byDate || b._id.toString().localeCompare(a._id.toString());
+		})
+		.map((todo) => ({
+			id: todo._id.toString(),
+			text: todo.text
+		}));
+}
+
+export async function createTodo(userId: string, text: string) {
+	const todo: Todo = {
+		_id: new ObjectId(),
+		text,
+		done: false,
+		createdAt: new Date()
+	};
+
+	const result = await users.updateOne({ _id: new ObjectId(userId) }, { $push: { todos: todo } });
+
+	return result.matchedCount > 0;
+}
+
+export async function completeTodo(userId: string, todoId: string) {
+	const result = await users.updateOne(
+		{
+			_id: new ObjectId(userId),
+			'todos._id': new ObjectId(todoId)
+		},
+		{ $set: { 'todos.$.done': true } }
+	);
+
+	return result.matchedCount > 0;
 }

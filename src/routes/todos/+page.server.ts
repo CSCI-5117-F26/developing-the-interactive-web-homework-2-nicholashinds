@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
-import { auth } from '#lib/server/auth';
-import { listTodos, todos } from '#lib/server/todos';
+import { auth } from '#lib/server/auth.js';
+import { completeTodo, createTodo, listTodos } from '#lib/server/todos.js';
 import type { PageServerLoad, RequestEvent } from './$types';
 
 // https://svelte.dev/docs/kit/load
@@ -24,17 +24,12 @@ export const actions = {
 		const formData = await event.request.formData();
 		const text = formData.get('text');
 		if (typeof text !== 'string' || text.trim() === '') {
-			return fail(400, { message: 'Enter a task before adding it.' });
+			return fail(400, { message: 'Enter a task.' });
 		}
 
-		// Adapted from https://www.mongodb.com/docs/drivers/node/current/crud/insert/#insert-a-single-document
-		const doc = {
-			userId: event.locals.user.id,
-			text: text.trim(),
-			done: false,
-			createdAt: new Date()
-		};
-		await todos.insertOne(doc);
+		if (!(await createTodo(event.locals.user.id, text.trim()))) {
+			return fail(404, { message: 'Could not add task.' });
+		}
 
 		redirect(303, '/todos');
 	},
@@ -46,14 +41,11 @@ export const actions = {
 		const formData = await event.request.formData();
 		const id = formData.get('id');
 		if (typeof id !== 'string' || !ObjectId.isValid(id)) {
-			return fail(400, { completionError: 'Invalid task ID.' });
+			return fail(400, { message: 'Invalid task ID.' });
 		}
 
-		const filter = { _id: new ObjectId(id), userId: event.locals.user.id };
-		const updateDocument = { $set: { done: true } };
-		const result = await todos.updateOne(filter, updateDocument);
-		if (result.matchedCount === 0) {
-			return fail(404, { completionError: 'Task not found.' });
+		if (!(await completeTodo(event.locals.user.id, id))) {
+			return fail(404, { message: 'Task not found.' });
 		}
 
 		redirect(303, '/todos');
