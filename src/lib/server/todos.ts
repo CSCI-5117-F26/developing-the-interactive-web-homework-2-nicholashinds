@@ -27,6 +27,22 @@ export async function listTodos(userId: string, done: boolean) {
 		}));
 }
 
+export async function findTodo(userId: string, todoId: string) {
+	const user = await users.findOne(
+		{ _id: new ObjectId(userId), 'todos._id': new ObjectId(todoId) },
+		{ projection: { 'todos.$': 1 } }
+	);
+	return user?.todos?.[0];
+}
+
+export async function saveTodo(userId: string, todoId: string, text: string) {
+	const result = await users.updateOne(
+		{ _id: new ObjectId(userId), 'todos._id': new ObjectId(todoId) },
+		{ $set: { 'todos.$.text': text } }
+	);
+	return result.matchedCount > 0;
+}
+
 export async function createTodo(userId: string, text: string) {
 	const todo: Todo = {
 		_id: new ObjectId(),

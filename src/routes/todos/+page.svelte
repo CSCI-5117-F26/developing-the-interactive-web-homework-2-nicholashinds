@@ -28,7 +28,7 @@
 		{#each data.todos as todo (todo.id)}
 			<li>
 				<form method="POST" action="?/complete" class="flex items-center gap-2">
-					<span class="min-w-0 flex-1 truncate">{todo.text}</span>
+					<a class="min-w-0 flex-1 truncate underline" href={`/todo/${todo.id}`}>{todo.text}</a>
 					<input type="hidden" name="id" value={todo.id} />
 					<Button size="sm" variant="secondary" type="submit">Mark done</Button>
 				</form>

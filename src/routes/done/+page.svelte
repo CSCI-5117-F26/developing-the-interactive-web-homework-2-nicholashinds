@@ -16,7 +16,9 @@
 {:else}
 	<ul class="list-disc pl-5" role="list">
 		{#each data.todos as todo (todo.id)}
-			<li class="truncate"><s>{todo.text}</s></li>
+			<li class="truncate">
+				<a class="underline" href={`/todo/${todo.id}`}><s>{todo.text}</s></a>
+			</li>
 		{/each}
 	</ul>
 {/if}

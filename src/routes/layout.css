@@ -64,6 +64,10 @@
 		@apply font-sans;
 	}
 
+	button:enabled:hover {
+		cursor: pointer;
+	}
+
 	main {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
