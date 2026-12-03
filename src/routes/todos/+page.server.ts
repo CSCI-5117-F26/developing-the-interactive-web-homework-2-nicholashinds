@@ -1,7 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { auth } from '#lib/server/auth.js';
-import { completeTodo, createTodo, listTodos } from '#lib/server/todos.js';
+import { createCategory, deleteCategory, listCategories } from '#lib/server/categories.js';
+import { completeTask, createTask } from '#lib/server/todo-actions.js';
+import { listTodos } from '#lib/server/todos.js';
 import type { PageServerLoad, RequestEvent } from './$types';
 
 // https://svelte.dev/docs/kit/load
@@ -10,30 +12,34 @@ export const load: PageServerLoad = async ({ locals }) => {
 		redirect(303, '/');
 	}
 
-	return { todos: await listTodos(locals.user.id, false) };
+	const userId = locals.user.id;
+	const [todos, categories] = await Promise.all([listTodos(userId, false), listCategories(userId)]);
+	return { todos, categories };
 };
 
 // Adapted from https://svelte.dev/docs/kit/form-actions#Named-actions
 export const actions = {
-	create: async (event: RequestEvent) => {
+	create: createTask,
+	complete: completeTask,
+	createCategory: async (event: RequestEvent) => {
 		if (!event.locals.user) {
 			redirect(303, '/');
 		}
 
 		// https://svelte.dev/docs/kit/form-actions#Anatomy-of-an-action
 		const formData = await event.request.formData();
-		const text = formData.get('text');
-		if (typeof text !== 'string' || text.trim() === '') {
-			return fail(400, { message: 'Enter a task.' });
+		const name = formData.get('name');
+		if (typeof name !== 'string' || !name.trim()) {
+			return fail(400, { categoryError: 'Enter a category name.' });
 		}
 
-		if (!(await createTodo(event.locals.user.id, text.trim()))) {
-			return fail(404, { message: 'Could not add task.' });
+		if (!(await createCategory(event.locals.user.id, name.trim()))) {
+			return fail(404, { categoryError: 'Could not add category.' });
 		}
 
 		redirect(303, '/todos');
 	},
-	complete: async (event: RequestEvent) => {
+	deleteCategory: async (event: RequestEvent) => {
 		if (!event.locals.user) {
 			redirect(303, '/');
 		}
@@ -41,11 +47,11 @@ export const actions = {
 		const formData = await event.request.formData();
 		const id = formData.get('id');
 		if (typeof id !== 'string' || !ObjectId.isValid(id)) {
-			return fail(400, { message: 'Invalid task ID.' });
+			return fail(400, { categoryError: 'Invalid category ID.' });
 		}
 
-		if (!(await completeTodo(event.locals.user.id, id))) {
-			return fail(404, { message: 'Task not found.' });
+		if (!(await deleteCategory(event.locals.user.id, id))) {
+			return fail(404, { categoryError: 'Category not found.' });
 		}
 
 		redirect(303, '/todos');

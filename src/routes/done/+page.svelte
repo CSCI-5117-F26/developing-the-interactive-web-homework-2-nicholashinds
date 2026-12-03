@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CompletedTaskList from '#lib/components/completed-task-list.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { PageProps } from './$types';
 
@@ -11,17 +12,7 @@
 
 <h1>Completed tasks</h1>
 
-{#if data.todos.length === 0}
-	<p>No completed tasks yet</p>
-{:else}
-	<ul class="list-disc pl-5" role="list">
-		{#each data.todos as todo (todo.id)}
-			<li class="truncate">
-				<a class="underline" href={`/todo/${todo.id}`}><s>{todo.text}</s></a>
-			</li>
-		{/each}
-	</ul>
-{/if}
+<CompletedTaskList todos={data.todos} />
 
 <a href="/todos">Active tasks</a>
 <form method="POST" action="/todos?/logout">
