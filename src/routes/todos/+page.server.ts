@@ -1,21 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
-import { auth } from '#lib/server/auth.js';
-import { createCategory, deleteCategory, listCategories } from '#lib/server/categories.js';
-import { completeTask, createTask } from '#lib/server/todo-actions.js';
-import { listTodos } from '#lib/server/todos.js';
+import { unassigned } from '#lib/categories.ts';
+import { auth } from '#lib/server/auth.ts';
+import { createCategory, deleteCategory } from '#lib/server/categories.ts';
+import { completeTask, createTask, loadTasks } from '#lib/server/todo-actions.ts';
 import type { PageServerLoad, RequestEvent } from './$types';
 
 // https://svelte.dev/docs/kit/load
-export const load: PageServerLoad = async ({ locals }) => {
-	if (!locals.user) {
-		redirect(303, '/');
-	}
-
-	const userId = locals.user.id;
-	const [todos, categories] = await Promise.all([listTodos(userId, false), listCategories(userId)]);
-	return { todos, categories };
-};
+export const load: PageServerLoad = ({ locals }) => loadTasks(locals, false);
 
 // Adapted from https://svelte.dev/docs/kit/form-actions#Named-actions
 export const actions = {
@@ -26,11 +18,14 @@ export const actions = {
 			redirect(303, '/');
 		}
 
-		// https://svelte.dev/docs/kit/form-actions#Anatomy-of-an-action
 		const formData = await event.request.formData();
 		const name = formData.get('name');
 		if (typeof name !== 'string' || !name.trim()) {
 			return fail(400, { categoryError: 'Enter a category name.' });
+		}
+
+		if (name.trim().toLowerCase() === unassigned.id) {
+			return fail(400, { categoryError: 'Unassigned is already available.' });
 		}
 
 		if (!(await createCategory(event.locals.user.id, name.trim()))) {

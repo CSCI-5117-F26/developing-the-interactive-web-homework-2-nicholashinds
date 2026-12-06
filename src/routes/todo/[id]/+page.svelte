@@ -25,6 +25,17 @@
 		value={data.todo.text}
 		required
 	/>
+	<label for="task-category">Category</label>
+	<select
+		class="w-full rounded-md border border-input bg-card px-2 py-2"
+		id="task-category"
+		name="categoryId"
+		value={data.todo.categoryId}
+	>
+		{#each data.categories as category (category.id)}
+			<option value={category.id}>{category.name}</option>
+		{/each}
+	</select>
 	{#if form?.message}
 		<p role="alert">{form.message}</p>
 	{/if}

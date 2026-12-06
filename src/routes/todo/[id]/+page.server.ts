@@ -1,6 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
-import { completeTodo, findTodo, saveTodo } from '#lib/server/todos.js';
+import { unassigned } from '#lib/categories.ts';
+import { findCategory, listCategories } from '#lib/server/categories.ts';
+import { completeTodo, findTodo, saveTodo } from '#lib/server/todos.ts';
 import type { PageServerLoad, RequestEvent } from './$types';
 
 function getTaskIds(event: RequestEvent) {
@@ -22,7 +24,12 @@ export const load: PageServerLoad = async (event) => {
 	if (!todo) {
 		error(404, 'Task not found.');
 	}
-	return { todo: { text: todo.text, done: todo.done } };
+	const categories = await listCategories(userId);
+	const categoryId = categories.find((category) => todo.categoryId?.equals(category.id))?.id;
+	return {
+		todo: { text: todo.text, done: todo.done, categoryId: categoryId ?? unassigned.id },
+		categories: [unassigned, ...categories]
+	};
 };
 
 export const actions = {
@@ -35,7 +42,15 @@ export const actions = {
 			return fail(400, { message: 'Enter a task.' });
 		}
 
-		if (!(await saveTodo(userId, todoId, text.trim()))) {
+		const categoryId = form.get('categoryId');
+		if (
+			categoryId !== null &&
+			(typeof categoryId !== 'string' || !(await findCategory(userId, categoryId)))
+		) {
+			return fail(400, { message: 'Choose an available category.' });
+		}
+
+		if (!(await saveTodo(userId, todoId, text.trim(), categoryId ?? undefined))) {
 			error(404, 'Task not found.');
 		}
 

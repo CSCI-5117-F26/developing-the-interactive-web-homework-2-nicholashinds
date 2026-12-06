@@ -41,5 +41,8 @@
 		"@sveltejs/adapter-vercel": "^7.0.5",
 		"better-auth": "^1.7.29",
 		"mongodb": "^7.9.1"
+	},
+	"allowScripts": {
+		"fsevents@2.3.3": true
 	}
 }

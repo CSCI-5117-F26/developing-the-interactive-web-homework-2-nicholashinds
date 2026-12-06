@@ -1,4 +1,4 @@
-import { auth } from '#lib/server/auth.js';
+import { auth } from '#lib/server/auth.ts';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/env';
 

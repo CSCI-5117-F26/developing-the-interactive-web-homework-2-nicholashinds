@@ -1,18 +1,33 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
-import { findCategory } from '#lib/server/categories.js';
-import { completeTodo, createTodo } from '#lib/server/todos.js';
+import { findCategory } from '#lib/server/categories.ts';
+import { completeTodo, createTodo, listTaskPage } from '#lib/server/todos.ts';
 
-async function getUserId(event: RequestEvent, categoryId?: string) {
-	if (!event.locals.user) {
+function requireUser(locals: App.Locals) {
+	if (!locals.user) {
 		redirect(303, '/');
 	}
+	return locals.user.id;
+}
 
-	const userId = event.locals.user.id;
+export async function loadTasks(locals: App.Locals, done: boolean) {
+	const { todos, categories } = await listTaskPage(requireUser(locals), done);
+	return { todos, categories };
+}
+
+export async function loadFilteredTasks(locals: App.Locals, done: boolean, categoryId: string) {
+	const { todos, categories, category } = await listTaskPage(requireUser(locals), done, categoryId);
+	if (!category) {
+		error(404, 'Category not found.');
+	}
+	return { todos, categories, category };
+}
+
+async function getUserId(event: RequestEvent, categoryId?: string) {
+	const userId = requireUser(event.locals);
 	if (categoryId && !(await findCategory(userId, categoryId))) {
 		error(404, 'Category not found.');
 	}
-
 	return userId;
 }
 

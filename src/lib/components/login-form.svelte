@@ -1,6 +1,6 @@
 <!-- Adapted from the login-01 block at https://shadcn-svelte.com/blocks/login -->
 <script lang="ts">
-	import { authClient } from '#lib/auth-client.js';
+	import { authClient } from '#lib/auth-client.ts';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
