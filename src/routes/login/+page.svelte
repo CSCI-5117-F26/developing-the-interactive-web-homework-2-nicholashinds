@@ -2,7 +2,7 @@
 	import LoginForm from '#lib/components/login-form.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -10,9 +10,7 @@
 </svelte:head>
 
 <div class="login-page">
-	{#key data.signUp}
-		<LoginForm signUp={data.signUp} />
-	{/key}
+	<LoginForm signInError={form?.signInError ?? data.signInError} />
 </div>
 
 <style>
