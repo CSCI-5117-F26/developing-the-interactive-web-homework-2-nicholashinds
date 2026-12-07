@@ -6,17 +6,17 @@ Please fill out all of the following sections to help us grade your submission:
 
 ## Student (to be completed individually)
 
-- First Last, x500@umn.edu
+- Nick Hinds, HINDS084@umn.edu
 
 ## Link to Site
 
-<https://TODO.com/>
+<https://developing-the-interactive-web-home-rose.vercel.app/>
 
 ## Challenge Task
 
-- I started the challenge task: [yes/no]
-- I completed the challenge task: [yes/no]
+- I started the challenge task: yes
+- I completed the challenge task: yes
 
 ## Any Extra Notes?
 
-Fill in this with anything else you would like us to know about your submission.
+- I used shadcn for some UI components.
